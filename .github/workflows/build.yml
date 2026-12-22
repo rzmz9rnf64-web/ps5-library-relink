@@ -5,6 +5,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - name: Checkout SDK
         uses: actions/checkout@v4
@@ -18,6 +19,9 @@ jobs:
           sudo apt install -y clang-18 lld-18
           make DESTDIR=${{ runner.tool_cache }}/ps-payload-sdk clean install
           echo PS5_PAYLOAD_SDK=${{ runner.tool_cache }}/ps-payload-sdk/ps5 >> $GITHUB_ENV
+      - name: Build libc++ for PS5
+        working-directory: sdk
+        run: ./libcxx.sh ps5
       - name: Install PS5 libraries
         run: |
           wget https://github.com/ps5-payload-dev/pacbrew-repo/releases/latest/download/ps5-payload-dev.tar.gz
