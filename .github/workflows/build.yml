@@ -4,24 +4,30 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - name: Checkout SDK
         uses: actions/checkout@v4
         with:
           repository: ps-payload-dev/sdk-nxg
           path: sdk
-      - name: Set up SDK
-        working-directory: sdk
+      - name: Install prerequisites
         run: |
           sudo apt update
-          sudo apt install -y clang-18 lld-18
-          make DESTDIR=${{ runner.tool_cache }}/ps-payload-sdk clean install
-          echo PS5_PAYLOAD_SDK=${{ runner.tool_cache }}/ps-payload-sdk/ps5 >> $GITHUB_ENV
-      - name: Build libc++ for PS5
+          sudo apt install -y cmake meson wget
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 23
+          sudo apt install -y llvm-23 llvm-23-dev lld-23
+      - name: Set environment
+        run: |
+          echo "PS5_PAYLOAD_SDK=${{ runner.tool_cache }}/ps5-payload-sdk" >> $GITHUB_ENV
+      - name: Build SDK and libc++
         working-directory: sdk
-        run: ./libcxx.sh ps5
+        run: |
+          make ps5 DESTDIR=$PS5_PAYLOAD_SDK install
+          ./libcxx.sh ps5
       - name: Install PS5 libraries
         run: |
           wget https://github.com/ps5-payload-dev/pacbrew-repo/releases/latest/download/ps5-payload-dev.tar.gz
